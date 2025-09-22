@@ -1,4 +1,4 @@
-# DBT AI Assistant - Safety-First Design
+# DBT AI Assistant (Safety-First Design)
 
 ## Project Overview
 A standalone DBT skill-building tool for individuals without access to therapy. Uses a decision-tree architecture with NLP personalization to guide users to appropriate skills while maintaining strict safety boundaries. NOT a chatbot - uses structured decision paths with AI enhancement for personalization only.
