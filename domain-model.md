@@ -41,6 +41,7 @@ Will handle crisis detection, safety plans, and escalation protocols.
 **Business Rules**:
 - Each user must have exactly one unique email address
 - Each user has exactly one authentication provider (Google or Microsoft)
+- User profile must be created automatically in database upon successful OAuth authentication
 - Users must complete pending questions before accessing main application features
 - User deletion cascades to all owned entities (preferences, responses)
 
@@ -65,14 +66,14 @@ Will handle crisis detection, safety plans, and escalation protocols.
 
 | Service | Purpose | Key Operations |
 |---------|---------|----------------|
-| **UserService** | Complete user lifecycle management | `RegisterUser()`, `UpdateProfile()`, `GetPendingQuestions()`, `ValidateResponses()`, `SubmitResponses()` |
-| **AuthenticationService** | OAuth flows and session management | `AuthenticateWithGoogle()`, `AuthenticateWithMicrosoft()`, `CreateSession()`, `ValidateSession()` |
+| **UserService** | Complete user lifecycle management | `RegisterUser()`, `CreateUserFromOAuth()`, `UpdateProfile()`, `GetPendingQuestions()`, `ValidateResponses()`, `SubmitResponses()` |
+| **AuthenticationService** | OAuth flows and session management | `AuthenticateWithGoogle()`, `AuthenticateWithMicrosoft()`, `CreateSession()`, `ValidateSession()`, `CreateUserProfile()` |
 
 ### Repositories
 
 | Repository | Purpose | Key Methods |
 |------------|---------|-------------|
-| **UserRepository** | User persistence and response management | `Save()`, `FindByEmail()`, `FindById()`, `FindByExternalUserId()`, `Delete()`, `RecordResponse()`, `FindUnansweredQuestions()`, `GetUserResponses()` |
+| **UserRepository** | User persistence and response management | `Save()`, `FindByEmail()`, `FindById()`, `FindByExternalUserId()`, `CreateFromOAuthProfile()`, `Delete()`, `RecordResponse()`, `FindUnansweredQuestions()`, `GetUserResponses()` |
 | **SessionRepository** | Session state management (Redis) | `CreateSession()`, `GetSession()`, `UpdateLastAccessed()`, `ExpireSession()` |
 
 ### Domain Events
@@ -80,6 +81,7 @@ Will handle crisis detection, safety plans, and escalation protocols.
 | Event | Trigger | Payload | Purpose |
 |-------|---------|---------|----------|
 | **UserRegistered** | New user completes registration | `UserId`, `EmailAddress`, `RegistrationDate`, `AuthProvider` | Welcome email, analytics |
+| **UserCreatedFromOAuth** | User profile created from OAuth data | `UserId`, `EmailAddress`, `DisplayName`, `AuthProvider`, `ExternalUserId`, `CreatedAt` | First-time user onboarding |
 | **UserLoggedIn** | Successful authentication | `UserId`, `SessionId`, `LoginTime`, `AuthProvider` | Security monitoring |
 | **UserProfileUpdated** | Profile changes | `UserId`, `ChangedFields`, `UpdatedAt` | Audit trail |
 | **QuestionResponseSubmitted** | User answers questions | `UserId`, `Responses: List<UserResponse>`, `SubmittedAt` | Progress tracking, batch submission support |
@@ -151,9 +153,11 @@ User sessions are managed separately from the core domain through Redis, contain
 
 ### User Management Invariants
 - User email address is immutable after creation
+- User profile must be created in database immediately upon successful OAuth authentication
 - Display name must be non-empty and within character limits
 - Notification preferences must have valid quiet hours (start < end)
 - Authentication provider must be from approved list (Google, Microsoft)
+- OAuth authentication must create or retrieve existing user profile before session creation
 
 ### Questionnaire Invariants
 - Active question display order must be unique
